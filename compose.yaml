@@ -1,0 +1,14 @@
+services:
+  web:
+    build:
+      context: .
+    image: agendaturnos:local
+    container_name: agendaturnos-web
+    ports:
+      - "8080:80"          # host 8080 -> contenedor 80
+    restart: unless-stopped
+    logging:               # rotación de logs para evitar crecimiento indefinido
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
