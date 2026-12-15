@@ -1,0 +1,118 @@
+# Pipeline CI/CD de AgendaTurnos (portal estático servido con Nginx en Docker).
+# Flujo: build -> test -> deploy (simulado en el runner, entorno "development").
+name: CI/CD AgendaTurnos
+
+# DISPARADORES: cualquier push, cualquier pull request y ejecución manual.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Permisos mínimos: el token solo puede leer el contenido del repositorio.
+permissions:
+  contents: read
+
+# Evita ejecuciones simultáneas sobre la misma referencia (rama o PR).
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------- BUILD
+  build:
+    name: Build (validar y construir imagen)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener repositorio (checkout)
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis de compose.yaml
+        run: docker compose config --quiet   # falla si el YAML o la estructura son inválidos
+
+      - name: Construir imagen Docker
+        run: docker build --tag agendaturnos:ci .   # falla si el Dockerfile tiene errores
+
+      - name: Exportar imagen como artefacto de trabajo
+        run: docker save agendaturnos:ci --output imagen.tar
+
+      - name: Subir imagen para los jobs siguientes
+        uses: actions/upload-artifact@v4
+        with:
+          name: imagen-agendaturnos
+          path: imagen.tar
+          retention-days: 1
+
+  # ----------------------------------------------------------------- TEST
+  test:
+    name: Test (contenido y ruta de verificación)
+    needs: build                 # DEPENDENCIA: solo corre si build terminó bien
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener repositorio (checkout)
+        uses: actions/checkout@v4
+
+      - name: Comprobar contenido del sitio
+        run: bash tests/check_content.sh   # falla si falta un archivo o texto obligatorio
+
+      - name: Descargar imagen construida
+        uses: actions/download-artifact@v4
+        with:
+          name: imagen-agendaturnos
+
+      - name: Cargar imagen y levantar contenedor de prueba
+        run: |
+          docker load --input imagen.tar
+          docker run -d --name prueba -p 8080:80 agendaturnos:ci
+          sleep 3
+
+      - name: Verificar verificacion.html (debe responder 200 con estado=ok)
+        run: |
+          codigo=$(curl -s -o respuesta.txt -w '%{http_code}' http://localhost:8080/verificacion.html)
+          echo "HTTP verificacion.html: $codigo"
+          test "$codigo" = "200"
+          grep -q "estado=ok" respuesta.txt
+
+      - name: Verificar página principal (200) y ruta inexistente (404)
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/)" = "200"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/no-existe.html)" = "404"
+
+      - name: Mostrar logs del contenedor de prueba
+        if: always()             # CONDICIÓN: se ejecuta aunque falle un paso anterior
+        run: docker logs prueba
+
+      - name: Eliminar contenedor de prueba
+        if: always()
+        run: docker rm -f prueba
+
+  # --------------------------------------------------------------- DEPLOY
+  deploy:
+    name: Deploy (simulado en desarrollo)
+    needs: test                  # DEPENDENCIA: solo corre si test terminó bien
+    # CONDICIÓN: solo para push a la rama main (no en pull requests ni otras ramas)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Obtener repositorio (checkout)
+        uses: actions/checkout@v4
+
+      - name: Levantar servicio con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Comprobar estado del servicio
+        run: |
+          sleep 5
+          docker compose ps
+
+      - name: Consultar verificacion.html
+        run: curl --fail --silent --show-error http://localhost:8080/verificacion.html
+
+      - name: Registrar logs y métricas del contenedor
+        run: |
+          docker logs agendaturnos-web
+          docker stats --no-stream agendaturnos-web
+
+      - name: Finalizar limpiamente los contenedores
+        if: always()             # se ejecuta aunque falle un paso anterior
+        run: docker compose down --volumes
