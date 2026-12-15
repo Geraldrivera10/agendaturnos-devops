@@ -23,6 +23,8 @@ bash tests/check_content.sh
 
 ## Pipeline (GitHub Actions)
 `.github/workflows/ci-cd.yml`: **build** → **test** → **deploy** (simulado, solo push a `main`).
+- En un *pull request* se ejecutan solo `build` y `test`.
+- En un *push* a `main` se ejecutan `build`, `test` y `deploy`.
 
 ## Seguridad
 No se versionan credenciales, tokens ni datos personales.
