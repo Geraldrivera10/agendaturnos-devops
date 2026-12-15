@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaTurnos | Red de Atención Ambulatoria</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1>AgendaTurnos</h1>
+    <p>Información y solicitud de horas médicas · Red de centros de atención ambulatoria</p>
+  </header>
+
+  <main>
+    <section id="estado" aria-labelledby="t-estado">
+      <h2 id="t-estado">Estado general del servicio</h2>
+      <p class="estado estado-ok" data-testid="estado-servicio">● Servicio operativo (entorno de desarrollo simulado)</p>
+      <p class="nota">Ruta de verificación técnica: <a href="verificacion.html">verificacion.html</a></p>
+    </section>
+
+    <section id="especialidades" aria-labelledby="t-esp">
+      <h2 id="t-esp">Especialidades</h2>
+      <ul class="tarjetas">
+        <li>Medicina general</li>
+        <li>Pediatría</li>
+        <li>Cardiología</li>
+        <li>Dermatología</li>
+        <li>Traumatología</li>
+      </ul>
+    </section>
+
+    <section id="horarios" aria-labelledby="t-hor">
+      <h2 id="t-hor">Horarios disponibles (datos simulados)</h2>
+      <table>
+        <thead><tr><th>Especialidad</th><th>Día</th><th>Horario</th><th>Cupos</th></tr></thead>
+        <tbody>
+          <tr><td>Medicina general</td><td>Lunes</td><td>08:30 – 12:30</td><td>6</td></tr>
+          <tr><td>Pediatría</td><td>Martes</td><td>09:00 – 13:00</td><td>4</td></tr>
+          <tr><td>Cardiología</td><td>Miércoles</td><td>14:00 – 18:00</td><td>3</td></tr>
+          <tr><td>Dermatología</td><td>Jueves</td><td>10:00 – 14:00</td><td>5</td></tr>
+          <tr><td>Traumatología</td><td>Viernes</td><td>08:00 – 12:00</td><td>2</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="solicitud" aria-labelledby="t-sol">
+      <h2 id="t-sol">Solicitud de hora</h2>
+      <p class="nota">Formulario demostrativo: no envía información. No ingrese datos personales reales.</p>
+      <form id="form-hora" onsubmit="return false;">
+        <label>Nombre (ficticio) <input type="text" name="nombre" placeholder="Paciente de ejemplo"></label>
+        <label>Especialidad
+          <select name="especialidad">
+            <option>Medicina general</option><option>Pediatría</option>
+            <option>Cardiología</option><option>Dermatología</option><option>Traumatología</option>
+          </select>
+        </label>
+        <label>Fecha preferida <input type="date" name="fecha"></label>
+        <button type="submit" disabled>Solicitar hora (no funcional)</button>
+      </form>
+    </section>
+  </main>
+
+  <footer><p>AgendaTurnos · Proyecto formativo DevOps · IACC 2026</p></footer>
+</body>
+</html>
