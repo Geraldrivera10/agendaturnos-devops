@@ -1,0 +1,6 @@
+.env
+*.log
+evidencias/
+.vscode/
+.DS_Store
+Thumbs.db
